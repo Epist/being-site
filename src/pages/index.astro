@@ -10,11 +10,13 @@ import Base from '../layouts/Base.astro';
                 <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
                 <div class="pill">
                     <input type="email" name="email" required placeholder="your email here" autocomplete="email">
+                    <span class="confirmed" aria-hidden="true"><span>you're on the list</span></span>
                     <button type="submit" aria-label="join the waitlist">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                     </button>
                     <span class="note" aria-hidden="true">join the waitlist</span>
-                    <svg class="note-arrow" aria-hidden="true" viewBox="0 0 32 24"><path d="M3 22 C 13 21, 21 14, 24 4.5"/><path d="M19 7.5 L24 4 L26.5 10.5"/></svg>
+                    <svg class="note-arrow" aria-hidden="true" viewBox="0 0 32 24"><path pathLength="1" d="M3 22 C 13 21, 21 14, 24 4.5"/><path pathLength="1" d="M19 7.5 L24 4 L26.5 10.5"/></svg>
+                    <span class="status" role="status"></span>
                 </div>
             </form>
         </div>
@@ -45,34 +47,101 @@ import Base from '../layouts/Base.astro';
             <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
                 <div class="pill">
                 <input type="email" name="email" required placeholder="your email here" autocomplete="email">
+                <span class="confirmed" aria-hidden="true"><span>you're on the list</span></span>
                 <button type="submit" aria-label="join the waitlist">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                 </button>
                 <span class="note" aria-hidden="true">join the waitlist</span>
-                <svg class="note-arrow" aria-hidden="true" viewBox="0 0 32 24"><path d="M3 22 C 13 21, 21 14, 24 4.5"/><path d="M19 7.5 L24 4 L26.5 10.5"/></svg>
+                <svg class="note-arrow" aria-hidden="true" viewBox="0 0 32 24"><path pathLength="1" d="M3 22 C 13 21, 21 14, 24 4.5"/><path pathLength="1" d="M19 7.5 L24 4 L26.5 10.5"/></svg>
+                <span class="status" role="status"></span>
             </div>
         </form>
     </section>
 
     <script>
-        document.querySelectorAll('form.waitlist').forEach((form) => {
+        const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwgvQZokvo5vzS4Ngs2PmpyJjQYX3zdo_BwuErL0ehHaKFgydop0AwDJTU4ALrawFwhfw/exec';
+        const forms = [...document.querySelectorAll('form.waitlist')];
+
+        // What the handwritten note and the screen-reader line say in each state.
+        const NOTES = {
+            idle: 'join the waitlist',
+            sending: 'sending…',
+            done: "we'll be in touch",
+            error: 'please try again',
+        };
+        const SPOKEN = {
+            idle: '',
+            sending: 'Sending.',
+            done: "You're on the list. We'll be in touch.",
+            error: 'Something went wrong. Please try again.',
+        };
+
+        // Both forms on the page always show the same state.
+        function show(state) {
+            const locked = state === 'sending' || state === 'done';
+            forms.forEach((form) => {
+                form.dataset.state = state;
+                form.email.readOnly = locked;
+                form.querySelector('button').disabled = locked;
+                form.querySelector('.note').textContent = NOTES[state];
+                form.querySelector('.status').textContent = SPOKEN[state];
+            });
+        }
+
+        // A small celebration when a signup lands: a few hearts rise from
+        // the button and the background heartflower glows for a moment.
+        function celebrate(form) {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const pill = form.querySelector('.pill');
+            const heart = form.querySelector('button svg');
+            const tints = ['#D1495B', '#e07a8a', '#D1495B', '#eda3ad'];
+            const rand = (min, max) => min + Math.random() * (max - min);
+            for (let i = 0; i < 8; i++) {
+                const spark = document.createElement('span');
+                spark.className = 'spark';
+                spark.append(heart.cloneNode(true));
+                spark.style.setProperty('--size', rand(0.55, 1.1).toFixed(2) + 'em');
+                spark.style.setProperty('--dx', rand(-2.6, 1.3).toFixed(2) + 'em');
+                spark.style.setProperty('--dy', rand(3, 6.5).toFixed(2) + 'em');
+                spark.style.setProperty('--rot', rand(-28, 28).toFixed(0) + 'deg');
+                spark.style.setProperty('--alpha', rand(0.55, 0.95).toFixed(2));
+                spark.style.setProperty('--dur', rand(1.5, 2.4).toFixed(2) + 's');
+                spark.style.setProperty('--delay', (i * 0.09).toFixed(2) + 's');
+                spark.style.setProperty('--tint', tints[i % tints.length]);
+                spark.addEventListener('animationend', () => spark.remove());
+                pill.append(spark);
+            }
+            const backdrop = document.querySelector('.backdrop');
+            if (backdrop) {
+                backdrop.classList.remove('bloom');
+                void backdrop.offsetWidth;
+                backdrop.classList.add('bloom');
+            }
+        }
+
+        forms.forEach((form) => {
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                // Ignore extra clicks while one is sending or after it has gone through.
+                if (form.dataset.state === 'sending' || form.dataset.state === 'done') return;
                 if (form.website.value) {
                     // Honeypot filled: a bot. Show success without submitting.
-                    form.outerHTML = "<p class=\"subtitle\">We'll be in touch.</p>";
+                    show('done');
                     return;
                 }
                 const email = form.email.value;
+                show('sending');
                 try {
-                    await fetch('https://script.google.com/macros/s/AKfycbwgvQZokvo5vzS4Ngs2PmpyJjQYX3zdo_BwuErL0ehHaKFgydop0AwDJTU4ALrawFwhfw/exec', {
+                    await fetch(ENDPOINT, {
                         method: 'POST',
                         mode: 'no-cors',
+                        keepalive: true,
                         body: JSON.stringify({ email })
                     });
-                    form.outerHTML = "<p class=\"subtitle\">We'll be in touch.</p>";
+                    show('done');
+                    celebrate(form);
                 } catch {
-                    form.outerHTML = "<p class=\"subtitle\">Something went wrong. Try again in a moment.</p>";
+                    show('error');
                 }
             });
         });

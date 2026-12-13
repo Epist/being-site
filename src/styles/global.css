@@ -229,6 +229,147 @@ body {
     outline-offset: 3px;
 }
 
+/* Screen-reader announcement of the form's state; never visible */
+.waitlist .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Sending: the field dims and the heart beats until the reply lands */
+.waitlist[data-state="sending"] input[type="email"] {
+    opacity: 0.5;
+}
+
+.waitlist[data-state="sending"] button {
+    cursor: progress;
+    transform: none;
+}
+
+.waitlist[data-state="sending"] button svg {
+    animation: heartbeat 0.9s ease-in-out infinite;
+}
+
+/* Joined: the pill stays put, the field becomes a plain confirmation,
+   and the heart fills in. Nothing left to click. */
+.waitlist .confirmed {
+    display: none;
+    flex: 1;
+    min-width: 0;
+    padding: 0.3em 0 0.3em 2.6em;
+    color: #1e2630;
+    letter-spacing: 0.1em;
+    text-align: center;
+    text-transform: none;
+    white-space: nowrap;
+}
+
+.waitlist[data-state="done"] input[type="email"] {
+    display: none;
+}
+
+.waitlist[data-state="done"] .confirmed {
+    display: block;
+}
+
+.waitlist[data-state="done"] .pill {
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.waitlist[data-state="done"] button {
+    background: #D1495B;
+    color: #fff;
+    cursor: default;
+    transform: none;
+    animation: joined 0.5s ease-out both;
+}
+
+.waitlist[data-state="done"] button svg {
+    animation: none;
+}
+
+@keyframes joined {
+    0% { transform: scale(0.8); }
+    55% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+}
+
+/* The confirmation writes itself in, left to right, like the handwriting
+   it is: first the line in the pill, then the note, then its arrow. */
+.waitlist .confirmed > span {
+    display: inline-block;
+}
+
+.waitlist[data-state="done"] .confirmed > span {
+    animation: write 0.7s ease-out 0.15s both;
+}
+
+.waitlist[data-state="done"] .note {
+    animation: write 0.6s ease-out 0.85s both;
+}
+
+.waitlist[data-state="done"] .note-arrow path {
+    stroke-dasharray: 1;
+    animation: draw 0.35s ease-out 1.4s both;
+}
+
+.waitlist[data-state="done"] .note-arrow path + path {
+    animation-duration: 0.2s;
+    animation-delay: 1.75s;
+}
+
+@keyframes write {
+    from { clip-path: inset(-0.5em 100% -0.5em 0); }
+    to { clip-path: inset(-0.5em -0.3em -0.5em 0); }
+}
+
+@keyframes draw {
+    0% { stroke-dashoffset: 1; opacity: 0; }
+    1% { opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+/* Little hearts that rise from the button and fade, added by the
+   page script when a signup lands */
+.waitlist .spark {
+    position: absolute;
+    top: 50%;
+    right: calc(1.45em - var(--size) / 2);
+    width: var(--size);
+    height: var(--size);
+    color: var(--tint);
+    opacity: 0;
+    pointer-events: none;
+    animation: rise var(--dur) cubic-bezier(0.2, 0.6, 0.3, 1) var(--delay) forwards;
+}
+
+.waitlist .spark svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+}
+
+@keyframes rise {
+    0% { opacity: 0; transform: translate(0, -50%) scale(0.4) rotate(0deg); }
+    15% { opacity: var(--alpha); }
+    60% { opacity: var(--alpha); }
+    100% { opacity: 0; transform: translate(var(--dx), calc(-50% - var(--dy))) scale(1) rotate(var(--rot)); }
+}
+
+/* The background heartflower glows awake for a moment, then settles */
+.backdrop.bloom::after {
+    animation: bloom 2.8s ease-in-out;
+}
+
+@keyframes bloom {
+    0%, 100% { opacity: 0.07; transform: scale(1); }
+    35% { opacity: 0.2; transform: scale(1.025); }
+}
+
 /* A handwritten aside: the words sit below the pill, tilted like a
    margin note, and a separate hand-drawn arrow points at the heart.
    Both are anchored to the pill's right edge so the arrow tip stays
@@ -506,6 +647,12 @@ body {
     .subtitle,
     .waitlist button,
     .waitlist button:hover svg,
+    .waitlist[data-state="sending"] button svg,
+    .waitlist[data-state="done"] button,
+    .waitlist[data-state="done"] .confirmed > span,
+    .waitlist[data-state="done"] .note,
+    .waitlist[data-state="done"] .note-arrow path,
+    .backdrop.bloom::after,
     .scroll-hint {
         animation: none;
     }
